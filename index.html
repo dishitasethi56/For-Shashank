@@ -12,6 +12,14 @@
     body { overflow: hidden; background: #060208; }
     main { position: relative; width: 100%; height: 100%; height: 100dvh; }
     canvas { display: block; width: 100%; height: 100%; }
+    .top-message {
+      position: absolute; z-index: 2; top: max(28px, env(safe-area-inset-top));
+      left: 16px; right: 16px; margin: 0;
+      color: #ffd1d9; text-align: center;
+      font: 600 clamp(17px, 4.6vw, 25px)/1.35 Arial, sans-serif;
+      letter-spacing: .015em;
+      pointer-events: none;
+    }
     .caption {
       position: absolute; left: 0; right: 0;
       bottom: max(18px, env(safe-area-inset-bottom));
@@ -23,6 +31,7 @@
 </head>
 <body>
 <main>
+  <h1 class="top-message">My heart is filled with love for my Shashank</h1>
   <canvas id="heart" role="img" aria-label="A heart made of I love you messages in twenty languages"></canvas>
   <div class="caption">made with love ♥</div>
 </main>
