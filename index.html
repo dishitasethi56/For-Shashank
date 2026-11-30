@@ -210,8 +210,8 @@
       const e=1-Math.pow(1-u,3);
       const px=cx+p.x*scale, py=cy-p.y*scale;
       const c=p.color;
-      const order=p.flickerOrder===undefined?-1000:p.flickerOrder;
-      const distance=(order-activeStep+sequenceLength)%sequenceLength;
+      const order=p.flickerOrder;
+      const distance=order===undefined?Infinity:(order-activeStep+sequenceLength)%sequenceLength;
       const flickering=formed&&!reducedMotion&&distance<activeWords;
       const edgeFade=Math.min(1,stepPhase*3,(1-stepPhase)*3);
       const flickerPulse=flickering?Math.max(0,edgeFade):0;
