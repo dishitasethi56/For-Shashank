@@ -13,18 +13,18 @@
     main { position: relative; width: 100%; height: 100%; height: 100dvh; }
     canvas { display: block; width: 100%; height: 100%; }
     .top-message {
-      position: absolute; z-index: 2; top: max(48px, env(safe-area-inset-top));
-      left: 16px; right: 16px; margin: 0;
+      position: absolute; z-index: 2; top: max(68px, env(safe-area-inset-top));
+      left: 18px; right: 18px; margin: 0;
       color: #ffd1d9; text-align: center;
-      font: 600 clamp(19px, 5vw, 28px)/1.35 Arial, sans-serif;
+      font: 600 clamp(22px, 5.8vw, 32px)/1.3 Arial, sans-serif;
       letter-spacing: .015em;
       pointer-events: none;
     }
     .caption {
       position: absolute; left: 0; right: 0;
-      bottom: max(38px, env(safe-area-inset-bottom));
-      text-align: center; color: rgba(255,190,198,.42);
-      font: 12px Arial, sans-serif; letter-spacing: .2em;
+      bottom: max(58px, env(safe-area-inset-bottom));
+      text-align: center; color: rgba(255,190,198,.48);
+      font: 14px Arial, sans-serif; letter-spacing: .2em;
       text-transform: uppercase; pointer-events: none;
     }
   </style>
@@ -148,7 +148,7 @@
           const edge=i===0||i===line.length-1;
           const rad=Math.min(1,mathDist(p.x,y));
           let color=mix([.58,0,.09],[.90,.05,.14],.25+.75*rad);
-          color=mix(color,[.98,.10,.16],random()*.35+(edge?.3:0));
+          color=mix(color,[.98,.10,.14],random()*.35+(edge?.3:0));
           placed.push({...p,y,edge,color:color.map(v=>Math.min(1,v)),rad,dx:random()*20-10});
         });
       }
