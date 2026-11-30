@@ -104,7 +104,7 @@
     return Math.hypot(x/(16*SC),(y-CY)/(14.5*SC));
   }
 
-  let items=[], started=0, raf=0, width=0, height=0, scale=1;
+  let items=[], flickerSequence=[], started=0, raf=0, width=0, height=0, scale=1;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function build() {
@@ -140,7 +140,7 @@
           const rad=Math.min(1,mathDist(p.x,y));
           let color=mix([.58,0,.09],[.90,.05,.14],.25+.75*rad);
           color=mix(color,[.98,.10,.16],random()*.35+(edge?.3:0));
-          placed.push({...p,y,edge,color:color.map(v=>Math.min(1,v)),rad,dx:random()*20-10,keepShining:random()<.085,shinePhase:random()*Math.PI*2});
+          placed.push({...p,y,edge,color:color.map(v=>Math.min(1,v)),rad,dx:random()*20-10});
         });
       }
     }
@@ -149,6 +149,24 @@
     edges.sort((a,b)=>(Math.atan2(a.x,a.y-CY)%(2*Math.PI))-(Math.atan2(b.x,b.y-CY)%(2*Math.PI)));
     inner.sort((a,b)=>(-a.rad+random()*.08)-(-b.rad+random()*.08));
     items=edges.concat(inner);
+
+    // Select a subset of words and arrange their highlight order in diagonal
+    // bands, then move through each band word-by-word.
+    const lanes=new Map();
+    for(const p of items) {
+      if(random()<.28) {
+        const lane=Math.floor((p.x+(p.y-CY)*.72+700)/58);
+        if(!lanes.has(lane)) lanes.set(lane,[]);
+        lanes.get(lane).push(p);
+      }
+    }
+    flickerSequence=[];
+    [...lanes.keys()].sort((a,b)=>a-b).forEach(lane=>{
+      lanes.get(lane)
+        .sort((a,b)=>(a.x-(a.y-CY)*.72)-(b.x-(b.y-CY)*.72))
+        .forEach(p=>flickerSequence.push(p));
+    });
+    flickerSequence.forEach((p,index)=>p.flickerOrder=index);
   }
 
   function resize() {
@@ -167,7 +185,13 @@
     ctx.clearRect(0,0,width,height);
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
     const cx=width/2, cy=height/2;
-    const elapsed=reducedMotion?DURATION+600:now-started;
+    const elapsed=reducedMotion?DURATION+560:now-started;
+    const formed=elapsed>=DURATION+560;
+    const stepMs=145;
+    const flickerElapsed=Math.max(0,elapsed-(DURATION+560));
+    const activeStep=flickerSequence.length
+      ? Math.floor(flickerElapsed/stepMs)%flickerSequence.length : -1;
+    const stepPhase=(flickerElapsed%stepMs)/stepMs;
 
     for(let i=0;i<items.length;i++) {
       const p=items[i];
@@ -177,17 +201,17 @@
       const x=cx+p.x*scale, y=cy-p.y*scale;
       const px=x+p.dx*(1-e)*scale, py=y-(1-e)*LIFT*scale;
       const c=p.color;
-      const shining=p.keepShining&&u>=1;
-      const pulse=shining?(0.55+0.45*Math.sin(now/520+p.shinePhase)):0;
+      const flickering=formed&&!reducedMotion&&p.flickerOrder===activeStep&&stepPhase<.88;
+      const flickerPulse=flickering?Math.sin(Math.PI*stepPhase/.88):0;
       setFont(p.size);
       ctx.save();
       ctx.textAlign='center'; ctx.textBaseline='middle';
-      const flash=.75*Math.sin(Math.PI*Math.max(0,Math.min(1,(u-.55)/.45)));
-      let col=mix(mix(BGC,c,Math.pow(e,1.5)),FLASH,flash);
-      if(shining) col=mix(c,[1,.80,.86],.48+.48*pulse);
+      const formationFlash=.75*Math.sin(Math.PI*Math.max(0,Math.min(1,(u-.55)/.45)));
+      let col=mix(mix(BGC,c,Math.pow(e,1.5)),FLASH,formationFlash);
+      if(flickering) col=mix(c,[1,.82,.88],.35+.65*flickerPulse);
       ctx.fillStyle=hex(col);
-      ctx.shadowColor=shining?'rgba(255,155,185,.95)':'rgba(255,25,55,.18)';
-      ctx.shadowBlur=shining?(5+10*pulse)*scale:0;
+      ctx.shadowColor=flickering?'rgba(255,165,195,.98)':'rgba(255,25,55,.10)';
+      ctx.shadowBlur=flickering?(4+12*flickerPulse)*scale:0;
       ctx.fillText(p.text,px,py);
       ctx.restore();
     }
