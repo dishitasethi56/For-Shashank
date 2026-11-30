@@ -163,11 +163,23 @@
     raf=requestAnimationFrame(draw);
   }
 
+  function sparkleIndex(slot) {
+    let n = Math.imul(slot + 1, 2654435761) >>> 0;
+    n ^= n >>> 16;
+    return n % Math.max(1, items.length);
+  }
+
   function draw(now) {
     ctx.clearRect(0,0,width,height);
     ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
     const cx=width/2, cy=height/2;
-    const elapsed=reducedMotion?DURATION:now-started;
+    const elapsed=reducedMotion?DURATION+600:now-started;
+    const animationComplete=elapsed>=DURATION+560;
+    const sparkleSlot=Math.floor(now/140);
+    const sparkleAge=now-sparkleSlot*140;
+    const currentSparkle=sparkleIndex(sparkleSlot);
+    const previousSparkle=sparkleIndex(sparkleSlot-1);
+
     for(let i=0;i<items.length;i++) {
       const p=items[i];
       const delay=i*DURATION/Math.max(1,items.length);
@@ -176,6 +188,10 @@
       const x=cx+p.x*scale, y=cy-p.y*scale;
       const px=x+p.dx*(1-e)*scale, py=y-(1-e)*LIFT*scale;
       const c=p.color;
+      const shining=animationComplete&&!reducedMotion&&
+        ((i===currentSparkle&&sparkleAge<260)||
+         (i===previousSparkle&&sparkleAge+140<260));
+
       setFont(p.size);
       ctx.save();
       ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -186,15 +202,16 @@
       ctx.shadowColor='rgba(255,20,55,.35)'; ctx.shadowBlur=2*scale;
       ctx.fillText(p.text,px,py);
       const flash=.75*Math.sin(Math.PI*Math.max(0,Math.min(1,(u-.55)/.45)));
-      const col=mix(mix(BGC,c,Math.pow(e,1.5)),FLASH,flash);
+      let col=mix(mix(BGC,c,Math.pow(e,1.5)),FLASH,flash);
+      if(shining) col=mix(c,[1,.82,.86],.9);
       ctx.fillStyle=hex(col);
-      ctx.shadowColor='rgba(255,25,55,.55)'; ctx.shadowBlur=3*scale;
+      ctx.shadowColor=shining?'rgba(255,165,185,.98)':'rgba(255,25,55,.55)';
+      ctx.shadowBlur=shining?12*scale:3*scale;
       ctx.fillText(p.text,px,py);
       ctx.restore();
     }
     if(!reducedMotion) raf=requestAnimationFrame(draw);
   }
-
   window.addEventListener('resize',resize,{passive:true});
   resize();
 })();
