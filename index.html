@@ -194,15 +194,14 @@
     const cx=width/2, cy=height/2;
     const elapsed=reducedMotion?DURATION+560:now-started;
     const formed=elapsed>=DURATION+560;
-    const stepMs=260;
+    const stepMs=320;
     const activeWords=9;
     const flickerElapsed=Math.max(0,elapsed-(DURATION+560));
     const sequenceLength=Math.max(1,flickerSequence.length);
-    const activeStep=Math.min(
-      Math.max(0,sequenceLength-activeWords),
-      Math.floor(flickerElapsed/stepMs)
-    );
-    const stepPhase=(flickerElapsed%stepMs)/stepMs;
+    const cycleLength=sequenceLength*stepMs;
+    const cyclePosition=(flickerElapsed%cycleLength)/stepMs;
+    const activeStep=Math.floor(cyclePosition);
+    const stepPhase=cyclePosition-activeStep;
 
     for(let i=0;i<items.length;i++) {
       const p=items[i];
@@ -211,11 +210,9 @@
       const e=1-Math.pow(1-u,3);
       const px=cx+p.x*scale, py=cy-p.y*scale;
       const c=p.color;
-      const distance=p.flickerOrder===undefined?sequenceLength:
-        p.flickerOrder-activeStep;
-      const inShimmerPass=formed&&!reducedMotion&&flickerElapsed<
-        (sequenceLength+activeWords)*stepMs;
-      const flickering=inShimmerPass&&distance>=0&&distance<activeWords;
+      const order=p.flickerOrder===undefined?-1000:p.flickerOrder;
+      const distance=(order-activeStep+sequenceLength)%sequenceLength;
+      const flickering=formed&&!reducedMotion&&distance<activeWords;
       const edgeFade=Math.min(1,stepPhase*3,(1-stepPhase)*3);
       const flickerPulse=flickering?Math.max(0,edgeFade):0;
       setFont(p.size);
