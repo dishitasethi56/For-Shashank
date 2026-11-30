@@ -4,171 +4,186 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#060208">
-  <meta name="description" content="A heart made of I love you in 20 languages.">
+  <meta name="description" content="A glowing heart made from I love you in many languages.">
   <title>Love Heart ❤️</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    html, body { width: 100%; height: 100%; margin: 0; }
     body {
+      overflow: hidden;
       background: #060208;
-      color: #f5a0a8;
-      font-family: Arial, Helvetica, sans-serif;
-      display: grid;
-      place-items: center;
+      color: #ff6b7d;
+      font-family: Arial, sans-serif;
     }
-    main { width: 100%; height: 100%; min-height: 100svh; position: relative; }
+    main { position: relative; width: 100%; height: 100%; height: 100dvh; }
     canvas { display: block; width: 100%; height: 100%; }
     .caption {
-      position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom));
-      text-align: center; color: rgba(255,190,198,.48); font-size: 11px;
-      letter-spacing: .18em; text-transform: uppercase; pointer-events: none;
+      position: absolute;
+      left: 0; right: 0;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      text-align: center;
+      color: rgba(255,190,198,.42);
+      font-size: 10px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      pointer-events: none;
     }
-    @media (prefers-reduced-motion: reduce) { .caption { display: none; } }
   </style>
 </head>
 <body>
-  <main aria-label="An animated heart formed from I love you in twenty languages">
-    <canvas id="heart" role="img" aria-label="A glowing red heart made from love messages in twenty languages"></canvas>
+  <main>
+    <canvas id="heart" role="img" aria-label="A glowing heart formed from I love you in many languages"></canvas>
     <div class="caption">made with love ♥</div>
   </main>
   <script>
     (() => {
       const canvas = document.getElementById('heart');
       const ctx = canvas.getContext('2d');
-      const BG = '#060208';
       const phrases = [
         'I love you', 'Seni seviyorum', 'Te amo', "Je t'aime",
         'Ich liebe dich', 'Ti amo', 'Eu te amo', 'Я тебя люблю',
-        '사랑해', '愛してる', '我爱你', 'मैं तुमसे प्यार करता हूँ',
-        "Σ' αγαπώ", 'Ik hou van jou', 'Jag älskar dig', 'Kocham cię',
+        '사랑해', '愛してる', '我爱你', "Σ' αγαπώ",
+        'Ik hou van jou', 'Jag älskar dig', 'Kocham cię',
         'ฉันรักเธอ', 'Anh yêu em', 'Aku cinta kamu', 'Я тебе кохаю'
       ];
-      const rand = (() => { let seed = 11; return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); })();
-      const shuffle = a => {
-        const b = a.slice();
-        for (let i = b.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1)); [b[i], b[j]] = [b[j], b[i]];
-        }
-        return b;
-      };
-      let items = [], started = 0, width = 0, height = 0, scale = 1, raf = 0;
-      let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const clamp = n => Math.max(0, Math.min(1, n));
-      const mix = (a,b,t) => a.map((v,i) => v+(b[i]-v)*t);
+      const shortPhrases = ['Te amo', 'Ti amo', '사랑해', '愛してる', '我爱你', 'I love you'];
+      const rand = (() => {
+        let seed = 2026;
+        return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      })();
+      const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
       const rgb = c => 'rgb(' + c.map(v => Math.round(v)).join(',') + ')';
-      const heart = a => [
+      const font = size => '700 ' + size + 'px Arial, "Noto Sans", sans-serif';
+      const heartPoint = a => [
         16 * Math.sin(a) ** 3,
         13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a)
       ];
-      const font = (size) => 'bold ' + size + 'px Arial, "Noto Sans", sans-serif';
+      let width = 0, height = 0, scale = 1, items = [], started = 0, raf = 0;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      function spansAt(y, poly) {
+      function intersectionsAt(y, polygon) {
         const xs = [];
-        for (let i=0; i<poly.length; i++) {
-          const [x1,y1] = poly[i], [x2,y2] = poly[(i+1)%poly.length];
-          if ((y1 <= y && y < y2) || (y2 <= y && y < y1))
-            xs.push(x1 + (y-y1)*(x2-x1)/(y2-y1));
+        for (let i = 0; i < polygon.length; i++) {
+          const [x1, y1] = polygon[i];
+          const [x2, y2] = polygon[(i + 1) % polygon.length];
+          if ((y1 <= y && y < y2) || (y2 <= y && y < y1)) {
+            xs.push(x1 + (y - y1) * (x2 - x1) / (y2 - y1));
+          }
         }
-        xs.sort((a,b)=>a-b);
-        const out=[];
-        for(let i=0;i+1<xs.length;i+=2) out.push([xs[i],xs[i+1]]);
-        return out;
+        xs.sort((a, b) => a - b);
+        const spans = [];
+        for (let i = 0; i + 1 < xs.length; i += 2) spans.push([xs[i], xs[i + 1]]);
+        return spans;
       }
 
-      function build() {
-        const poly = Array.from({length:720}, (_,i)=>heart(2*Math.PI*i/720));
-        const ys = poly.map(p=>p[1]);
-        const ymax=Math.max(...ys), ymin=Math.min(...ys), cy=(ymax+ymin)/2;
-        const rowH=Math.max(13, scale*0.92), sizes=[Math.max(7,scale*.43),Math.max(7,scale*.47),Math.max(8,scale*.51),Math.max(8,scale*.55)];
-        const cycle=[]; let order=shuffle(phrases), pi=0;
-        const nextPhrase=()=>{ if(pi>=order.length){order=shuffle(phrases);pi=0;} return order[pi++]; };
-        const placed=[];
-        for(let y=ymax-rowH/2; y>ymin+rowH/2; y-=rowH) {
-          const upper=spansAt(y+rowH/2,poly), lower=spansAt(y-rowH/2,poly), row=[];
-          for(const a of upper) for(const b of lower) {
-            const lo=Math.max(a[0],b[0])+0.28, hi=Math.min(a[1],b[1])-0.28;
-            if(hi-lo>1.3) row.push([lo,hi]);
+      function buildHeart() {
+        const raw = Array.from({length: 720}, (_, i) => heartPoint(i * Math.PI * 2 / 720));
+        const minY = Math.min(...raw.map(p => p[1]));
+        const maxY = Math.max(...raw.map(p => p[1]));
+        const centerY = (minY + maxY) / 2;
+        const polygon = raw.map(([x, y]) => [x, y - centerY]);
+        const top = maxY - centerY;
+        const bottom = minY - centerY;
+        const rowHeight = 1.18;
+        const placed = [];
+        let phraseIndex = 0;
+
+        function nextPhrase() {
+          const p = phrases[phraseIndex % phrases.length];
+          phraseIndex++;
+          return p;
+        }
+
+        for (let y = top - rowHeight / 2; y > bottom + rowHeight / 2; y -= rowHeight) {
+          const upper = intersectionsAt(y + rowHeight / 2, polygon);
+          const lower = intersectionsAt(y - rowHeight / 2, polygon);
+          const spans = [];
+          for (const a of upper) for (const b of lower) {
+            const left = Math.max(a[0], b[0]) + 0.12;
+            const right = Math.min(a[1], b[1]) - 0.12;
+            if (right - left > 1.2) spans.push([left, right]);
           }
-          for(const [lo,hi] of row) {
-            let cur=lo+rand()*.38, line=[];
-            while(cur<hi) {
-              let fit=null;
-              for(let k=0;k<12;k++) {
-                const text=nextPhrase(), size=sizes[Math.floor(rand()*sizes.length)];
-                ctx.font=font(size);
-                const w=ctx.measureText(text).width/scale;
-                if(cur+w<=hi){fit={text,size,w};break;}
+
+          for (const [left, right] of spans) {
+            let cursor = left;
+            let guard = 0;
+            while (cursor < right - 0.7 && guard++ < 30) {
+              let choice = null;
+              const candidates = guard % 3 === 0 ? shortPhrases : phrases;
+              for (let attempt = 0; attempt < candidates.length; attempt++) {
+                const text = candidates[(phraseIndex + attempt) % candidates.length];
+                const size = 0.72 + rand() * 0.12;
+                ctx.font = font(size * scale);
+                const textWidth = ctx.measureText(text).width / scale;
+                if (textWidth <= right - cursor) {
+                  choice = {text, size, width: textWidth};
+                  phraseIndex++;
+                  break;
+                }
               }
-              if(!fit) break;
-              line.push({x:cur+fit.w/2,y,text:fit.text,size:fit.size,w:fit.w});
-              cur+=fit.w+0.32;
+              if (!choice) break;
+              const x = cursor + choice.width / 2;
+              const radius = Math.min(1, Math.hypot(x / 16, y / 11));
+              const color = mix([145, 0, 24], [255, 35, 57], 0.35 + radius * 0.55 + rand() * 0.1);
+              placed.push({
+                text: choice.text, x, y, size: choice.size,
+                color, delay: rand() * 1500
+              });
+              cursor += choice.width + 0.18;
             }
-            if(line.length>1) {
-              const leftover=hi-(line[line.length-1].x+line[line.length-1].w/2);
-              line.forEach((p,i)=>p.x+=leftover*i/(line.length-1));
-            } else if(line.length===1) line[0].x=(lo+hi)/2;
-            line.forEach((p,i)=>placed.push({...p,edge:i===0||i===line.length-1,cy}));
           }
         }
-        const wine=[148,0,23], crimson=[230,13,36], blood=[250,25,42];
-        placed.forEach(p=>{
-          const rad=Math.min(1,Math.hypot(p.x/16,(p.y-p.cy)/14.5));
-          let c=mix(wine,crimson,.25+.75*rad);
-          c=mix(c,blood,rand()*.35+(p.edge?.3:0));
-          p.color=c.map(v=>Math.min(255,v));
-          p.delay=0;
-        });
-        const edges=placed.filter(p=>p.edge), inner=placed.filter(p=>!p.edge);
-        edges.sort((a,b)=>Math.atan2(a.x,a.y-cy)-Math.atan2(b.x,b.y-cy));
-        inner.sort((a,b)=>Math.hypot(b.x/16,(b.y-cy)/14.5)-Math.hypot(a.x/16,(a.y-cy)/14.5)+ (rand()-.5)*.08);
-        items=edges.concat(inner);
-        items.forEach((p,i)=>p.delay=(i/items.length)*8500);
+        items = placed;
       }
 
       function resize() {
-        const dpr=Math.min(window.devicePixelRatio||1,2);
-        width=window.innerWidth; height=window.innerHeight;
-        canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
-        ctx.setTransform(dpr,0,0,dpr,0,0);
-        ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
-        scale=Math.min(width*.84/32,height*.68/38,18);
-        scale=Math.max(5,scale);
-        build(); started=performance.now();
-        if(raf) cancelAnimationFrame(raf);
-        raf=requestAnimationFrame(frame);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        scale = Math.min(width / 36, height * 0.72 / 24, 17);
+        buildHeart();
+        started = performance.now();
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(draw);
       }
 
-      function frame(now) {
-        ctx.clearRect(0,0,width,height); ctx.fillStyle=BG; ctx.fillRect(0,0,width,height);
-        const cx=width/2, cy=height/2-(height<600?0:4);
-        const elapsed=now-started, duration=8500, flash=[255,199,205];
-        let done=true;
-        for(const p of items) {
-          const u=clamp((elapsed-p.delay)/(reduced?1:560));
-          if(u<1) done=false;
-          const e=1-Math.pow(1-u,3), x=cx+p.x*scale, y=cy-p.y*scale;
-          const px=x+(1-e)*((rand()-.5)*0); // deterministic, stationary landing point
-          const py=y+(1-e)*scale*1.6;
-          const base=p.color;
-          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=font(p.size*scale);
-          ctx.fillStyle='rgba(50,0,8,'+(0.7*e)+')';
-          ctx.fillText(p.text,px+1.5,py+2);
-          ctx.fillStyle=rgb(mix([6,2,8],base,e*e*.20));
-          ctx.fillText(p.text,px,py);
-          const shimmer=done&&!reduced&&Math.sin(now/850+p.x*.17+p.y*.11)>.996;
-          const col=shimmer?mix(base,flash,.72):mix([6,2,8],base,Math.pow(e,1.5));
-          ctx.fillStyle=rgb(col);
-          ctx.shadowColor='rgba(255,25,55,'+(0.12*e)+')';
-          ctx.shadowBlur=shimmer?9:2;
-          ctx.fillText(p.text,px,py);
-          ctx.shadowBlur=0;
+      function draw(now) {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#060208';
+        ctx.fillRect(0, 0, width, height);
+        const centerX = width / 2;
+        const centerY = height / 2 - 3;
+        const elapsed = reducedMotion ? 2000 : now - started;
+
+        for (const p of items) {
+          const progress = Math.max(0, Math.min(1, (elapsed - p.delay) / 650));
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const x = centerX + p.x * scale;
+          const y = centerY - p.y * scale + (1 - ease) * scale * 1.3;
+          const alpha = 0.12 + 0.88 * ease;
+          const shimmer = !reducedMotion && progress >= 1 &&
+            Math.sin(now / 850 + p.x * 0.17 + p.y * 0.11) > 0.992;
+          const color = shimmer ? mix(p.color, [255, 205, 210], 0.65) : p.color;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = font(p.size * scale);
+          ctx.shadowColor = 'rgba(255, 20, 55, 0.55)';
+          ctx.shadowBlur = shimmer ? 12 : 3;
+          ctx.fillStyle = rgb(color);
+          ctx.fillText(p.text, x, y);
+          ctx.restore();
         }
-        if(elapsed<duration+560 || !done) raf=requestAnimationFrame(frame);
-        else raf=requestAnimationFrame(frame);
+
+        if (!reducedMotion) raf = requestAnimationFrame(draw);
       }
 
-      document.addEventListener('visibilitychange',()=>{ if(!document.hidden){started=performance.now()-Math.min(8500,items.length?8500:0); if(!raf) raf=requestAnimationFrame(frame);} });
-      window.addEventListener('resize',resize,{passive:true});
+      window.addEventListener('resize', resize, {passive: true});
       resize();
     })();
   </script>
