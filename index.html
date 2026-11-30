@@ -13,7 +13,7 @@
     main { position: relative; width: 100%; height: 100%; height: 100dvh; }
     canvas { display: block; width: 100%; height: 100%; }
     .top-message {
-      position: absolute; z-index: 2; top: max(28px, env(safe-area-inset-top));
+      position: absolute; z-index: 2; top: max(36px, env(safe-area-inset-top));
       left: 16px; right: 16px; margin: 0;
       color: #ffd1d9; text-align: center;
       font: 600 clamp(17px, 4.6vw, 25px)/1.35 Arial, sans-serif;
@@ -22,7 +22,7 @@
     }
     .caption {
       position: absolute; left: 0; right: 0;
-      bottom: max(18px, env(safe-area-inset-bottom));
+      bottom: max(26px, env(safe-area-inset-bottom));
       text-align: center; color: rgba(255,190,198,.42);
       font: 10px Arial, sans-serif; letter-spacing: .2em;
       text-transform: uppercase; pointer-events: none;
@@ -159,8 +159,6 @@
     inner.sort((a,b)=>(-a.rad+random()*.08)-(-b.rad+random()*.08));
     items=edges.concat(inner);
 
-    // Select a subset of words and arrange their highlight order in diagonal
-    // bands, then move through each band word-by-word.
     const lanes=new Map();
     for(const p of items) {
       if(random()<.28) {
@@ -183,7 +181,7 @@
     width=window.innerWidth; height=window.innerHeight;
     canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    scale=Math.min(width*.92/(34*SC),height*.76/(YMAX-YMIN));
+    scale=Math.min(width*.94/(34*SC),height*.80/(YMAX-YMIN));
     build();
     started=performance.now();
     if(raf) cancelAnimationFrame(raf);
@@ -196,8 +194,6 @@
     const cx=width/2, cy=height/2;
     const elapsed=reducedMotion?DURATION+560:now-started;
     const formed=elapsed>=DURATION+560;
-    // One gentle diagonal shimmer pass after the heart forms.
-    // It does not loop or flash rapidly, keeping the finished heart calm.
     const stepMs=260;
     const activeWords=9;
     const flickerElapsed=Math.max(0,elapsed-(DURATION+560));
@@ -213,7 +209,6 @@
       const delay=i*DURATION/Math.max(1,items.length);
       const u=Math.max(0,Math.min(1,(elapsed-delay)/560));
       const e=1-Math.pow(1-u,3);
-      const x=cx+p.x*scale, y=cy-p.y*scale;
       const px=cx+p.x*scale, py=cy-p.y*scale;
       const c=p.color;
       const distance=p.flickerOrder===undefined?sequenceLength:
@@ -236,7 +231,8 @@
       ctx.restore();
     }
     if(!reducedMotion) raf=requestAnimationFrame(draw);
-  }  window.addEventListener('resize',resize,{passive:true});
+  }
+  window.addEventListener('resize',resize,{passive:true});
   resize();
 })();
 </script>
